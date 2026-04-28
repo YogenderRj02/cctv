@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CCTV Quotation Generator</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --line: #d1d5db;
+      --primary: #0f766e;
+      --primary-2: #0b5f58;
+      --accent: #9333ea;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+    }
+    .wrap {
+      max-width: 1100px;
+      margin: 24px auto;
+      padding: 0 16px 24px;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    h1, h2 { margin: 0 0 12px; }
+    h1 { font-size: 24px; }
+    h2 { font-size: 18px; }
+    .quote-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+    .quote-title {
+      font-size: 24px;
+      font-weight: 700;
+    }
+    .quote-customer {
+      font-size: 16px;
+      color: var(--muted);
+      font-weight: 600;
+      text-align: right;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .field label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .field input, .field textarea, .field select {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      font-size: 14px;
+      background: #fff;
+    }
+    .field textarea { min-height: 78px; resize: vertical; }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    button {
+      border: 0;
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-2); }
+    .btn-alt { background: var(--accent); color: #fff; }
+    .btn-lite { background: #e5e7eb; color: #111827; }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 860px;
+      font-size: 14px;
+    }
+    th, td {
+      border: 1px solid var(--line);
+      padding: 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: #f9fafb; }
+    td input {
+      width: 100%;
+      border: 1px solid #d1d5db;
+      border-radius: 5px;
+      padding: 7px;
+      font-size: 14px;
+    }
+    .num { text-align: right; }
+    .summary {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px 10px;
+      max-width: 370px;
+      margin-left: auto;
+      margin-top: 12px;
+      font-size: 15px;
+    }
+    .summary .label { color: var(--muted); }
+    .summary .value { text-align: right; font-weight: 700; }
+    .note {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 8px;
+    }
+    .sig-wrap {
+      border: 1px dashed #94a3b8;
+      border-radius: 8px;
+      background: #fff;
+      padding: 8px;
+    }
+    #signaturePad {
+      width: 100%;
+      height: 170px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      touch-action: none;
+      cursor: crosshair;
+      display: block;
+      background: #fff;
+    }
+    .sig-preview {
+      margin-top: 8px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      min-height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #6b7280;
+      font-size: 13px;
+      padding: 6px;
+    }
+    .sig-preview img {
+      max-height: 70px;
+      max-width: 100%;
+      object-fit: contain;
+    }
+    @media print {
+      @page {
+        size: A4;
+        margin: 10mm;
+      }
+      body { background: #fff; }
+      .no-print { display: none !important; }
+      .panel {
+        border: 0;
+        margin: 0;
+        padding: 0 0 8px;
+      }
+      .wrap { margin: 0; max-width: 100%; }
+      input, textarea, select {
+        border: 0 !important;
+        padding: 0 !important;
+        background: transparent !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="panel">
+      <div class="quote-head">
+        <div class="quote-title">CCTV Camera Quotation</div>
+        <div class="quote-customer">Customer: <span id="customerNameTop">-</span></div>
+      </div>
+      <div class="grid">
+        <div class="field">
+          <label>Quotation No.</label>
+          <input id="quoteNo" type="text" value="QTN-001" />
+        </div>
+        <div class="field">
+          <label>Date</label>
+          <input id="quoteDate" type="date" />
+        </div>
+        <div class="field">
+          <label>Your Company Name</label>
+          <input id="companyName" type="text" value="ABC Security Solutions" />
+        </div>
+        <div class="field">
+          <label>Mobile / Contact</label>
+          <input id="companyContact" type="text" value="+91 98765 43210" />
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Customer Details</h2>
+      <div class="grid">
+        <div class="field">
+          <label>Customer Name</label>
+          <input id="customerName" type="text" placeholder="Enter customer name" />
+        </div>
+        <div class="field">
+          <label>Customer Contact</label>
+          <input id="customerContact" type="text" placeholder="Enter contact number" />
+        </div>
+      </div>
+      <div class="field" style="margin-top:10px;">
+        <label>Site Address</label>
+        <textarea id="siteAddress" placeholder="Installation site address"></textarea>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Quotation Items</h2>
+      <div class="table-wrap">
+        <table id="itemsTable">
+          <thead>
+            <tr>
+              <th style="width:60px;">S.No.</th>
+              <th style="width:300px;">Item / Description</th>
+              <th style="width:110px;">Qty</th>
+              <th style="width:120px;">Unit</th>
+              <th style="width:130px;">Rate (INR)</th>
+              <th style="width:130px;">Amount (INR)</th>
+              <th class="no-print" style="width:80px;">Action</th>
+            </tr>
+          </thead>
+          <tbody id="itemsBody"></tbody>
+        </table>
+      </div>
+
+      <div class="actions no-print">
+        <button class="btn-primary" id="addRowBtn">+ Add Item</button>
+      </div>
+
+      <div class="summary">
+        <div class="label">Subtotal</div>
+        <div class="value" id="subtotalVal">0.00</div>
+        <div class="label">Discount (INR)</div>
+        <div class="value"><input id="discount" type="number" min="0" step="0.01" value="0" /></div>
+        <div class="label">GST (%)</div>
+        <div class="value"><input id="gst" type="number" min="0" step="0.01" value="18" /></div>
+        <div class="label">GST Amount</div>
+        <div class="value" id="gstAmountVal">0.00</div>
+        <div class="label">Grand Total</div>
+        <div class="value" id="grandTotalVal">0.00</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Terms & Notes</h2>
+      <div class="field">
+        <textarea id="terms">1. Delivery: 2-3 working days
+2. Warranty: 1 year on cameras and DVR/NVR
+3. Payment: 50% advance, 50% after installation
+4. Installation charges extra as applicable</textarea>
+      </div>
+      <div class="actions no-print">
+        <button class="btn-primary" id="pdfBtn">Generate PDF</button>
+        <button class="btn-primary" id="waPdfBtn">Share PDF to WhatsApp</button>
+        <button class="btn-alt" id="waShareBtn">Share via WhatsApp</button>
+        <button class="btn-alt" id="sampleBtn">Load CCTV Sample Items</button>
+        <button class="btn-lite" id="resetBtn">Reset</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Digital Signature</h2>
+      <div class="grid">
+        <div class="field">
+          <label>Signature By (Name)</label>
+          <input id="signerName" type="text" placeholder="Enter signer name" />
+        </div>
+        <div class="field">
+          <label>Signature Date</label>
+          <input id="signDate" type="date" />
+        </div>
+        <div class="field">
+          <label>Upload Signature File (PNG/JPG)</label>
+          <input id="signatureFile" type="file" accept="image/png,image/jpeg,image/jpg,image/webp" />
+        </div>
+      </div>
+      <div class="sig-wrap" style="margin-top:10px;">
+        <canvas id="signaturePad"></canvas>
+        <div class="sig-preview" id="signaturePreview">No uploaded signature</div>
+      </div>
+      <div class="actions no-print">
+        <button class="btn-lite" id="clearSignBtn">Clear Signature</button>
+        <button class="btn-lite" id="clearUploadBtn">Clear Uploaded File</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrious@4.0.2/dist/qrious.min.js"></script>
+  <script>
+    const itemsBody = document.getElementById("itemsBody");
+    const subtotalVal = document.getElementById("subtotalVal");
+    const gstAmountVal = document.getElementById("gstAmountVal");
+    const grandTotalVal = document.getElementById("grandTotalVal");
+    const customerNameInput = document.getElementById("customerName");
+    const customerNameTop = document.getElementById("customerNameTop");
+    const discountInput = document.getElementById("discount");
+    const gstInput = document.getElementById("gst");
+
+    function formatINR(n) {
+      return Number(n || 0).toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function todayISO() {
+      const d = new Date();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return d.getFullYear() + "-" + m + "-" + day;
+    }
+
+    document.getElementById("quoteDate").value = todayISO();
+
+    function createRow(item = {}) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td class="rowNo"></td>
+        <td><input type="text" class="desc" value="${item.desc || ""}" placeholder="e.g. 2MP Dome Camera" /></td>
+        <td><input type="number" class="qty num-inp" min="0" step="1" value="${item.qty ?? 1}" /></td>
+        <td><input type="text" class="unit" value="${item.unit || "Nos"}" /></td>
+        <td><input type="number" class="rate num-inp" min="0" step="0.01" value="${item.rate ?? 0}" /></td>
+        <td class="amount num">0.00</td>
+        <td class="no-print"><button class="btn-lite del">Delete</button></td>
+      `;
+      tr.querySelectorAll("input").forEach((inp) => {
+        inp.addEventListener("input", recalcAll);
+      });
+      tr.querySelector(".del").addEventListener("click", () => {
+        tr.remove();
+        recalcAll();
+      });
+      itemsBody.appendChild(tr);
+      recalcAll();
+    }
+
+    function recalcAll() {
+      let subtotal = 0;
+      [...itemsBody.querySelectorAll("tr")].forEach((tr, idx) => {
+        tr.querySelector(".rowNo").textContent = String(idx + 1);
+        const qty = parseFloat(tr.querySelector(".qty").value) || 0;
+        const rate = parseFloat(tr.querySelector(".rate").value) || 0;
+        const amount = qty * rate;
+        tr.querySelector(".amount").textContent = formatINR(amount);
+        subtotal += amount;
+      });
+
+      const discount = parseFloat(discountInput.value) || 0;
+      const gst = parseFloat(gstInput.value) || 0;
+      const taxable = Math.max(0, subtotal - discount);
+      const gstAmount = taxable * gst / 100;
+      const grandTotal = taxable + gstAmount;
+
+      subtotalVal.textContent = formatINR(subtotal);
+      gstAmountVal.textContent = formatINR(gstAmount);
+      grandTotalVal.textContent = formatINR(grandTotal);
+    }
+
+    function getDocData() {
+      const quoteNo = document.getElementById("quoteNo").value || "-";
+      const quoteDate = document.getElementById("quoteDate").value || "-";
+      const companyName = document.getElementById("companyName").value || "-";
+      const companyContact = document.getElementById("companyContact").value || "-";
+      const customerName = customerNameInput.value || "-";
+      const customerContact = document.getElementById("customerContact").value || "-";
+      const siteAddress = document.getElementById("siteAddress").value || "-";
+      const terms = document.getElementById("terms").value || "";
+      const signerName = document.getElementById("signerName").value || "-";
+      const signDate = document.getElementById("signDate").value || "-";
+      const discount = parseFloat(discountInput.value) || 0;
+      const gst = parseFloat(gstInput.value) || 0;
+      const subtotal = subtotalVal.textContent || "0.00";
+      const gstAmount = gstAmountVal.textContent || "0.00";
+      const grandTotal = grandTotalVal.textContent || "0.00";
+      const rows = [...itemsBody.querySelectorAll("tr")].map((tr, idx) => {
+        const desc = tr.querySelector(".desc").value || "";
+        const qty = tr.querySelector(".qty").value || "0";
+        const unit = tr.querySelector(".unit").value || "";
+        const rate = tr.querySelector(".rate").value || "0";
+        const amount = tr.querySelector(".amount").textContent || "0.00";
+        return [String(idx + 1), desc, qty, unit, rate, amount];
+      });
+      return {
+        quoteNo, quoteDate, companyName, companyContact, customerName, customerContact, siteAddress,
+        terms, signerName, signDate, discount, gst, subtotal, gstAmount, grandTotal, rows
+      };
+    }
+
+    function safeFilePart(value, fallback) {
+      const v = String(value || "").trim();
+      if (!v) return fallback;
+      return v
+        .replace(/[<>:"/\\|?*\x00-\x1F]/g, "")
+        .replace(/\s+/g, "_")
+        .replace(/_+/g, "_")
+        .replace(/^_+|_+$/g, "")
+        .slice(0, 60) || fallback;
+    }
+
+    function generateQrDataUrl(text) {
+      const qr = new QRious({
+        value: text || "CCTV-SIGN",
+        size: 160,
+        level: "M",
+        foreground: "#111111",
+        background: "#ffffff"
+      });
+      return qr.toDataURL("image/png");
+    }
+
+    function buildPdf() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF("p", "mm", "a4");
+      const d = getDocData();
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const left = 12;
+      const right = pageWidth - 12;
+      const contentWidth = right - left;
+      let y = 10;
+
+      doc.setFillColor(15, 118, 110);
+      doc.rect(left, y, contentWidth, 24, "F");
+      doc.setTextColor(255, 255, 255);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(18);
+      doc.text("CCTV CAMERA QUOTATION", left + 4, y + 9);
+      doc.setFontSize(10);
+      doc.setFont("helvetica", "normal");
+      doc.text("Quotation No: " + d.quoteNo, left + 4, y + 16);
+      doc.text("Date: " + d.quoteDate, left + 4, y + 21);
+      doc.setFont("helvetica", "bold");
+      doc.text("Customer: " + d.customerName, right - 4, y + 12, { align: "right" });
+      doc.setFont("helvetica", "normal");
+      doc.text("Contact: " + d.customerContact, right - 4, y + 18, { align: "right" });
+
+      y += 30;
+      doc.setTextColor(17, 24, 39);
+
+      doc.setDrawColor(215, 219, 224);
+      doc.setFillColor(248, 250, 252);
+      doc.roundedRect(left, y, contentWidth, 30, 1.5, 1.5, "FD");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10);
+      doc.text("From (Company)", left + 4, y + 6);
+      doc.text("To (Customer / Site)", left + contentWidth / 2 + 2, y + 6);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9.5);
+      doc.text(d.companyName, left + 4, y + 12);
+      doc.text("Phone: " + d.companyContact, left + 4, y + 17);
+
+      doc.text(d.customerName, left + contentWidth / 2 + 2, y + 12);
+      doc.text("Phone: " + d.customerContact, left + contentWidth / 2 + 2, y + 17);
+      const siteLines = doc.splitTextToSize("Site: " + d.siteAddress, contentWidth / 2 - 8);
+      doc.text(siteLines, left + contentWidth / 2 + 2, y + 22);
+
+      y += 36;
+
+      doc.autoTable({
+        startY: y,
+        head: [["S.No.", "Item / Description", "Qty", "Unit", "Rate (INR)", "Amount (INR)"]],
+        body: d.rows,
+        theme: "grid",
+        styles: { fontSize: 9.2, cellPadding: 2.2, textColor: [31, 41, 55], lineColor: [226, 232, 240], lineWidth: 0.2 },
+        headStyles: { fillColor: [15, 118, 110], textColor: [255, 255, 255], fontStyle: "bold" },
+        alternateRowStyles: { fillColor: [250, 252, 255] },
+        columnStyles: {
+          0: { cellWidth: 12 },
+          1: { cellWidth: 72 },
+          2: { cellWidth: 15, halign: "right" },
+          3: { cellWidth: 18 },
+          4: { cellWidth: 30, halign: "right" },
+          5: { cellWidth: 30, halign: "right" }
+        }
+      });
+
+      y = doc.lastAutoTable.finalY + 6;
+
+      const summaryX = right - 68;
+      doc.setDrawColor(210, 214, 220);
+      doc.setFillColor(255, 255, 255);
+      doc.roundedRect(summaryX, y, 68, 28, 1.5, 1.5, "FD");
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9.5);
+      doc.text("Subtotal", summaryX + 3, y + 6);
+      doc.text("INR " + d.subtotal, right - 3, y + 6, { align: "right" });
+      doc.text("Discount", summaryX + 3, y + 12);
+      doc.text("INR " + formatINR(d.discount), right - 3, y + 12, { align: "right" });
+      doc.text("GST (" + d.gst + "%)", summaryX + 3, y + 18);
+      doc.text("INR " + d.gstAmount, right - 3, y + 18, { align: "right" });
+
+      doc.setFillColor(15, 118, 110);
+      doc.rect(summaryX, y + 21, 68, 7, "F");
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(255, 255, 255);
+      doc.text("Grand Total", summaryX + 3, y + 26);
+      doc.text("INR " + d.grandTotal, right - 3, y + 26, { align: "right" });
+      doc.setTextColor(17, 24, 39);
+
+      const termsY = y + 2;
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10);
+      doc.text("Terms & Notes", left, termsY);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9.2);
+      const termLines = doc.splitTextToSize(d.terms, contentWidth - 74);
+      doc.text(termLines, left, termsY + 5);
+
+      const footerY = doc.internal.pageSize.getHeight() - 10;
+      const signaturePad = document.getElementById("signaturePad");
+      const uploadedSignDataUrl = signaturePad.dataset.uploadSign || "";
+      const drawnSignDataUrl = signaturePad.dataset.hasSign === "1" ? signaturePad.toDataURL("image/png") : null;
+      const signDataUrl = uploadedSignDataUrl || drawnSignDataUrl;
+      if (signDataUrl) {
+        const signBlockW = 70;
+        const signBlockH = 30;
+        const signX = right - signBlockW;
+        const signY = footerY - 40;
+        doc.setDrawColor(215, 219, 224);
+        doc.roundedRect(signX, signY, signBlockW, signBlockH, 1.5, 1.5, "S");
+        doc.setFontSize(8.8);
+        doc.setTextColor(75, 85, 99);
+        doc.text("Digitally Signed", signX + 3, signY + 5);
+        doc.setTextColor(17, 24, 39);
+        doc.addImage(signDataUrl, "PNG", signX + 3, signY + 7, signBlockW - 6, 14);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8.5);
+        doc.text(d.signerName, signX + 3, signY + 24);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8.3);
+        doc.text("Date: " + d.signDate, signX + 3, signY + 28);
+      } else {
+        const signName = (d.signerName && d.signerName !== "-") ? d.signerName : d.customerName;
+        const codePayload = JSON.stringify({
+          type: "DigitalSignatureFallback",
+          signer: signName,
+          date: d.signDate,
+          quoteNo: d.quoteNo,
+          customer: d.customerName
+        });
+        const codeDataUrl = generateQrDataUrl(codePayload);
+        const boxW = 42;
+        const boxX = right - boxW;
+        const boxY = footerY - 44;
+        doc.setDrawColor(215, 219, 224);
+        doc.roundedRect(boxX, boxY, boxW, 34, 1.5, 1.5, "S");
+        doc.addImage(codeDataUrl, "PNG", boxX + 3, boxY + 2, 24, 24);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(7.8);
+        doc.text("QR Sign Code", boxX + 29, boxY + 8);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(7.2);
+        const nm = doc.splitTextToSize(signName, 11);
+        doc.text(nm, boxX + 29, boxY + 13);
+        doc.text(d.signDate, boxX + 29, boxY + 30);
+      }
+
+      doc.setDrawColor(228, 232, 237);
+      doc.line(left, footerY - 4, right, footerY - 4);
+      doc.setFontSize(8.5);
+      doc.setTextColor(75, 85, 99);
+      doc.text("Thank you for your business.", left, footerY);
+      doc.text(d.companyName + " | " + d.companyContact, right, footerY, { align: "right" });
+      doc.setTextColor(17, 24, 39);
+
+      const customerPart = safeFilePart(d.customerName, "Customer");
+      const quotePart = safeFilePart(d.quoteNo, "QTN");
+      return { doc, fileName: "CCTV_Quotation_" + customerPart + "_" + quotePart + ".pdf" };
+    }
+
+    async function getPdfFile() {
+      const { doc, fileName } = buildPdf();
+      const blob = doc.output("blob");
+      return new File([blob], fileName, { type: "application/pdf" });
+    }
+
+    document.getElementById("addRowBtn").addEventListener("click", () => createRow());
+    document.getElementById("pdfBtn").addEventListener("click", () => {
+      const { doc, fileName } = buildPdf();
+      doc.save(fileName);
+    });
+    document.getElementById("waPdfBtn").addEventListener("click", async () => {
+      try {
+        const file = await getPdfFile();
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: "CCTV Camera Quotation",
+            text: "CCTV quotation PDF attached",
+            files: [file]
+          });
+          return;
+        }
+        const { doc, fileName } = buildPdf();
+        doc.save(fileName);
+        window.open("https://wa.me/", "_blank");
+        alert("Aapke browser me direct file-share support nahi hai. PDF download ho gaya hai, WhatsApp me attach karke bhej dijiye.");
+      } catch (err) {
+        const { doc, fileName } = buildPdf();
+        doc.save(fileName);
+        alert("Share cancel ya blocked. PDF download kar diya gaya hai.");
+      }
+    });
+    document.getElementById("waShareBtn").addEventListener("click", () => {
+      const quoteNo = document.getElementById("quoteNo").value || "-";
+      const quoteDate = document.getElementById("quoteDate").value || "-";
+      const customerName = customerNameInput.value || "Customer";
+      const total = grandTotalVal.textContent || "0.00";
+      const text =
+        "CCTV Camera Quotation" + "\n" +
+        "Quotation No: " + quoteNo + "\n" +
+        "Date: " + quoteDate + "\n" +
+        "Customer: " + customerName + "\n" +
+        "Grand Total: INR " + total + "\n\n" +
+        "Please check the quotation details.";
+      const url = "https://wa.me/?text=" + encodeURIComponent(text);
+      window.open(url, "_blank");
+    });
+
+    document.getElementById("sampleBtn").addEventListener("click", () => {
+      itemsBody.innerHTML = "";
+      const sample = [
+        { desc: "2MP Dome Camera (IR, Metal Body)", qty: 4, unit: "Nos", rate: 1650 },
+        { desc: "8 Channel DVR (H.265+)", qty: 1, unit: "Nos", rate: 6200 },
+        { desc: "1TB Surveillance Hard Disk", qty: 1, unit: "Nos", rate: 3600 },
+        { desc: "SMPS Power Supply 12V 10A", qty: 1, unit: "Nos", rate: 950 },
+        { desc: "BNC + DC Connector Set", qty: 1, unit: "Set", rate: 650 },
+        { desc: "Coaxial + Power Cable", qty: 180, unit: "Meter", rate: 22 },
+        { desc: "Installation & Configuration", qty: 1, unit: "Job", rate: 2500 }
+      ];
+      sample.forEach((it) => createRow(it));
+      recalcAll();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      itemsBody.innerHTML = "";
+      discountInput.value = "0";
+      gstInput.value = "18";
+      document.getElementById("signerName").value = "";
+      document.getElementById("signDate").value = todayISO();
+      document.getElementById("signatureFile").value = "";
+      createRow({ desc: "CCTV Camera", qty: 1, unit: "Nos", rate: 0 });
+      recalcAll();
+      clearSignature();
+      clearUploadedSignature();
+    });
+
+    discountInput.addEventListener("input", recalcAll);
+    gstInput.addEventListener("input", recalcAll);
+    customerNameInput.addEventListener("input", () => {
+      customerNameTop.textContent = customerNameInput.value.trim() || "-";
+    });
+
+    const signaturePad = document.getElementById("signaturePad");
+    const signDateInput = document.getElementById("signDate");
+    signDateInput.value = todayISO();
+    const sigCtx = signaturePad.getContext("2d");
+    let drawing = false;
+
+    function resizeSignatureCanvas() {
+      const ratio = Math.max(window.devicePixelRatio || 1, 1);
+      const rect = signaturePad.getBoundingClientRect();
+      signaturePad.width = Math.floor(rect.width * ratio);
+      signaturePad.height = Math.floor(rect.height * ratio);
+      sigCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      sigCtx.lineWidth = 2;
+      sigCtx.lineJoin = "round";
+      sigCtx.lineCap = "round";
+      sigCtx.strokeStyle = "#111827";
+      signaturePad.dataset.hasSign = signaturePad.dataset.hasSign || "0";
+    }
+
+    function pointerPos(e) {
+      const r = signaturePad.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+
+    function startDraw(e) {
+      drawing = true;
+      const p = pointerPos(e);
+      sigCtx.beginPath();
+      sigCtx.moveTo(p.x, p.y);
+      e.preventDefault();
+    }
+
+    function draw(e) {
+      if (!drawing) return;
+      const p = pointerPos(e);
+      sigCtx.lineTo(p.x, p.y);
+      sigCtx.stroke();
+      signaturePad.dataset.hasSign = "1";
+      e.preventDefault();
+    }
+
+    function stopDraw() {
+      drawing = false;
+    }
+
+    function clearSignature() {
+      const r = signaturePad.getBoundingClientRect();
+      sigCtx.clearRect(0, 0, r.width, r.height);
+      signaturePad.dataset.hasSign = "0";
+    }
+
+    function clearUploadedSignature() {
+      signaturePad.dataset.uploadSign = "";
+      const preview = document.getElementById("signaturePreview");
+      preview.innerHTML = "No uploaded signature";
+    }
+
+    signaturePad.addEventListener("pointerdown", startDraw);
+    signaturePad.addEventListener("pointermove", draw);
+    signaturePad.addEventListener("pointerup", stopDraw);
+    signaturePad.addEventListener("pointerleave", stopDraw);
+    document.getElementById("clearSignBtn").addEventListener("click", clearSignature);
+    document.getElementById("clearUploadBtn").addEventListener("click", () => {
+      document.getElementById("signatureFile").value = "";
+      clearUploadedSignature();
+    });
+    document.getElementById("signatureFile").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) {
+        clearUploadedSignature();
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const data = String(reader.result || "");
+        signaturePad.dataset.uploadSign = data;
+        const preview = document.getElementById("signaturePreview");
+        preview.innerHTML = "<img alt='Uploaded Signature' src='" + data + "' />";
+      };
+      reader.readAsDataURL(file);
+    });
+    window.addEventListener("resize", resizeSignatureCanvas);
+    resizeSignatureCanvas();
+
+    createRow({ desc: "CCTV Camera", qty: 1, unit: "Nos", rate: 0 });
+  </script>
+</body>
+</html>
